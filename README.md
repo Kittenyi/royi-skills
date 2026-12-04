@@ -1,86 +1,92 @@
 # Royi Skills
 
-六个每天真的会用到的 Agent Skill。目录即 Skill：一份 `SKILL.md` 说清什么时候用、怎么跑、交付前检查什么，配套脚本只用标准库或单一主流依赖。
+[![CI](https://github.com/Kittenyi/royi-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Kittenyi/royi-skills/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
-装进 Claude Code、Codex、WorkBuddy 都能用；不绑定某一家模型。
+Six agent skills you will actually use every day. Each skill is a directory: one `SKILL.md` that states when to use it, how to run it, and what to check before delivery. The scripts depend only on the standard library or a single mainstream dependency.
 
-## 为什么是这几个
+Works with Claude Code, Codex, WorkBuddy — not tied to any one model.
 
-挑的标准很实际：
+[中文文档](README.zh-CN.md)
 
-- **一次命令跑完**，不需要人中途接手点确认；
-- **交付物可验证**：能扫、能打开、能过体检，而不是「看起来还行」；
-- **不依赖外部服务**，离线也能跑；
-- **解决的是重复劳动**，不是炫技。
+## Why these six
 
-## 目录
+The bar was practical:
 
-| Skill | 一句话 | 依赖 |
+- **One command, done** — no mid-run confirmations;
+- **Verifiable output** — can be scanned, opened, and linted, not just "looks fine";
+- **No external services** — runs offline;
+- **Solves repeated drudgery** — not tech flexing.
+
+## Catalog
+
+| Skill | One-liner | Deps |
 | --- | --- | --- |
-| [pdf-longshot](skills/pdf-longshot) | 多页 PDF 竖向拼成一张长图 | pymupdf, pillow |
-| [qr-studio](skills/qr-studio) | 按偏好预设出二维码，支持 logo 与卡片框 | qrcode, pillow |
-| [md2docx](skills/md2docx) | Markdown 排成能直接发甲方的 Word | python-docx |
-| [skill-doctor](skills/skill-doctor) | Skill 体检、修复、semver 升版本 | 无 |
-| [keyring-ledger](skills/keyring-ledger) | 密钥账本：元数据本地、值进钥匙串 | 无 |
-| [any2pdf](skills/any2pdf) | Markdown 排成出版级 PDF：目录页码回填、书签、页码 | pymupdf + Chrome |
+| [pdf-longshot](skills/pdf-longshot) | Stack multi-page PDFs into one long image | pymupdf, pillow |
+| [qr-studio](skills/qr-studio) | QR codes from saved presets, with logo and card frames | qrcode, pillow |
+| [md2docx](skills/md2docx) | Markdown typeset into a Word doc you can send to a client | python-docx |
+| [skill-doctor](skills/skill-doctor) | Skill health check, auto-fix, semver bump | none |
+| [keyring-ledger](skills/keyring-ledger) | Credential ledger: metadata local, secrets in the keychain | none |
+| [any2pdf](skills/any2pdf) | Markdown to publication-grade PDF: real TOC page numbers, bookmarks | pymupdf + Chrome |
 
-## 安装
+## Install
 
 ```bash
 npx skills add Kittenyi/royi-skills --skill pdf-longshot
 ```
 
-或者把 `skills/<名字>/` 整个目录拷到你的技能目录（例如 `~/.claude/skills/`），再在新会话里调用。
+Or copy a `skills/<name>/` directory into your skills folder (e.g. `~/.claude/skills/`) and invoke it in a new session.
 
-## 六个 Skill
+## The six skills
 
-### pdf-longshot — PDF 长图
+### pdf-longshot — PDF to long image
 
-20 页 A4 通常 1–2 秒出图，默认 2 倍超采样，屏幕上看文字不发虚。
+20 A4 pages in ~0.3 s, 2× supersampled by default so text stays crisp on screen.
 
 ```bash
 python3 skills/pdf-longshot/scripts/pdf_longshot.py report.pdf --gap 12 -o cover.png
 ```
 
-<img src="assets/pdf-longshot-demo.png" width="320" alt="PDF 拼成的长图">
+<img src="assets/pdf-longshot-demo.png" width="320" alt="Long image stitched from a PDF">
 
-### qr-studio — 二维码工坊
+### qr-studio — QR workshop
 
-第一次把颜色、尺寸、logo 存成预设，之后只写内容。默认只出码本体，明确要海报才加框。
+Save colors, size and logo as a preset once; after that you only supply the content. Plain code by default, poster frame only when asked.
 
 ```bash
 python3 skills/qr-studio/scripts/qr_studio.py make "https://example.com" --logo logo.png --save-preset brand
 python3 skills/qr-studio/scripts/qr_studio.py make "https://example.com/next" --preset brand
 ```
 
-<img src="assets/qr-studio-demo.png" width="300" alt="带 logo 与标题的二维码">
+<img src="assets/qr-studio-demo.png" width="300" alt="QR code with logo and caption">
 
-### md2docx — Word 排版
+### md2docx — Word typesetting
 
-自己写 Markdown 解析，不依赖 pandoc。中英文分别设字体，标题用真正的 Heading 样式（目录可更新），表格列宽按内容分配。
+Hand-written Markdown parser, no pandoc. Separate fonts for Latin and CJK runs, real Heading styles (the TOC updates in Word), table column widths sized by content.
 
 ```bash
-python3 skills/md2docx/scripts/md2docx.py draft.md --theme report -o 方案.docx
+python3 skills/md2docx/scripts/md2docx.py draft.md --theme report -o proposal.docx
 ```
 
-三套内置主题：`editorial`（宋体正文，研报）、`report`（全黑体，方案）、`brief`（窄边距，一页纸）。
+Three built-in themes: `editorial` (serif body, research-report look), `report` (all sans, proposals), `brief` (tight margins, one-pagers).
 
-<img src="assets/md2docx-demo.png" width="440" alt="editorial 主题排出的方案首页">
+<img src="assets/md2docx-demo.png" width="440" alt="First page of a proposal typeset with the editorial theme">
 
-### skill-doctor — Skill 体检
+### skill-doctor — Skill health check
 
-Skill 不触发，多半是 frontmatter 写错了或引用的脚本不在。这个工具把隐性问题上桌。
+A skill that doesn't trigger is usually a broken frontmatter or a missing referenced script. This puts the hidden problems on the table.
 
 ```bash
 python3 skills/skill-doctor/scripts/doctor.py skills/ --fix
-python3 skills/skill-doctor/scripts/doctor.py skills/ --bump patch --note "修掉引用错字"
+python3 skills/skill-doctor/scripts/doctor.py skills/ --bump patch --note "fix a typo in a reference"
 ```
 
-<img src="assets/skill-doctor-demo.png" width="620" alt="skill-doctor 对破损样例的体检报告">
+<img src="assets/skill-doctor-demo.png" width="620" alt="skill-doctor report on a deliberately broken sample">
 
-### keyring-ledger — 凭据管家
+### keyring-ledger — Credential keeper
 
-一条硬规则：密钥不进 JSON、不进 git、不进聊天记录。账本只留指纹，值交给系统钥匙串。
+One hard rule: secrets never go into JSON, git, or chat logs. The ledger keeps fingerprints only; the values live in the system keychain.
 
 ```bash
 python3 skills/keyring-ledger/scripts/ledger.py list
@@ -88,32 +94,34 @@ python3 skills/keyring-ledger/scripts/ledger.py check --days 30
 python3 skills/keyring-ledger/scripts/ledger.py env prod --out .env
 ```
 
-<img src="assets/keyring-ledger-demo.png" width="620" alt="凭据账本的脱敏列表与到期检查">
+<img src="assets/keyring-ledger-demo.png" width="620" alt="Masked credential listing and expiry check">
 
-### any2pdf — Markdown → 出版级 PDF
+### any2pdf — Markdown to publication-grade PDF
 
-不依赖 pandoc / LaTeX。排版交给 Chrome 打印引擎，Python 做二遍加工：目录页码是真实回填的（先印一遍定位标题页码，再印一遍填回去），PDF 书签大纲和页脚页码一并写入。
-
-```bash
-python3 skills/any2pdf/scripts/any2pdf.py draft.md --theme editorial -o 复盘.pdf
-```
-
-<img src="assets/any2pdf-demo.png" width="560" alt="目录页码回填 + 正文排版">
-
-## 约定
-
-- `description` 必须写清触发场景，否则模型判断不出什么时候该用；
-- 脚本只用标准库或一个主流依赖，装不上的依赖等于没有；
-- 每个 Skill 交付前跑一遍自己的检查清单，别把「看起来对」当交付；
-- 目录里放 `CHANGELOG.md`，版本号走 semver。
-
-## 开发
+No pandoc, no LaTeX. Layout goes through the Chrome print engine; Python does the second pass: TOC page numbers are back-filled for real (print once to locate every heading, print again with the numbers), and PDF bookmarks, metadata and footer page numbers are written in.
 
 ```bash
-bash tests/smoke.sh                                       # 六个 Skill 端到端跑一遍
-python3 skills/skill-doctor/scripts/doctor.py skills/     # 自身也要过体检
+python3 skills/any2pdf/scripts/any2pdf.py draft.md --theme editorial -o report.pdf
 ```
 
-## 许可
+<img src="assets/any2pdf-demo.png" width="560" alt="Back-filled TOC page numbers and typeset body">
+
+## Conventions
+
+- A `description` must state the trigger scenario, or the model can't tell when to use the skill;
+- Scripts use the standard library or one mainstream dependency — a dep that won't install is as good as none;
+- Every skill runs its own checklist before delivery; "looks right" is not delivery;
+- Each skill keeps a `CHANGELOG.md` and follows semver.
+
+## Development
+
+```bash
+bash tests/smoke.sh                                       # end-to-end for all six skills
+python3 skills/skill-doctor/scripts/doctor.py skills/     # the repo lints itself
+```
+
+CI runs lint + smoke on every push (Ubuntu, Chrome headless, Noto CJK fonts).
+
+## License
 
 MIT
