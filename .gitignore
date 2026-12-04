@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+*.docx
+!tests/fixtures/*.docx
+out/
+*.png
+!assets/*.png
+*.pdf

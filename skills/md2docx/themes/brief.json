@@ -1,0 +1,41 @@
+{
+  "name": "brief",
+  "description": "窄边距、无目录、小字号，适合一页纸说明、备忘、内部通知",
+  "page": { "size": [21.0, 29.7], "margin": [1.8, 1.8, 1.8, 1.8] },
+  "fonts": {
+    "latin": "Helvetica Neue",
+    "eastAsia": "PingFang SC",
+    "headingLatin": "Helvetica Neue",
+    "headingEastAsia": "PingFang SC",
+    "mono": "Menlo",
+    "titleSize": 18,
+    "h1Size": 14,
+    "h2Size": 12,
+    "h3Size": 10.5,
+    "h4Size": 10,
+    "bodySize": 9.5,
+    "codeSize": 8.5,
+    "tableSize": 8.5,
+    "captionSize": 8
+  },
+  "colors": {
+    "text": "212121",
+    "muted": "7A7A7A",
+    "accent": "B45309",
+    "link": "1B4E7A",
+    "rule": "DADADA",
+    "codeBg": "F6F6F6",
+    "tableHeaderBg": "F0F0F0"
+  },
+  "spacing": {
+    "lineHeight": 1.5,
+    "paraAfter": 5,
+    "h1Before": 12,
+    "h1After": 6,
+    "titleBefore": 0
+  },
+  "body": { "firstLineIndent": 0, "justify": false },
+  "decor": { "h1Rule": false },
+  "footer": { "text": "", "pageNumber": false },
+  "toc": false
+}

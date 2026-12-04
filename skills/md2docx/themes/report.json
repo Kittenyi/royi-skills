@@ -1,0 +1,41 @@
+{
+  "name": "report",
+  "description": "全黑体、深蓝强调色、紧凑行距，适合周报、方案、交付文档",
+  "page": { "size": [21.0, 29.7], "margin": [2.2, 2.2, 2.2, 2.2] },
+  "fonts": {
+    "latin": "Helvetica Neue",
+    "eastAsia": "PingFang SC",
+    "headingLatin": "Helvetica Neue",
+    "headingEastAsia": "PingFang SC",
+    "mono": "Menlo",
+    "titleSize": 22,
+    "h1Size": 17,
+    "h2Size": 13.5,
+    "h3Size": 11.5,
+    "h4Size": 10.5,
+    "bodySize": 10,
+    "codeSize": 8.5,
+    "tableSize": 8.5,
+    "captionSize": 8.5
+  },
+  "colors": {
+    "text": "1A1A1A",
+    "muted": "71717A",
+    "accent": "1D4ED8",
+    "link": "1D4ED8",
+    "rule": "E4E4E7",
+    "codeBg": "F4F4F5",
+    "tableHeaderBg": "EFF1F6"
+  },
+  "spacing": {
+    "lineHeight": 1.6,
+    "paraAfter": 7,
+    "h1Before": 18,
+    "h1After": 10,
+    "titleBefore": 10
+  },
+  "body": { "firstLineIndent": 0, "justify": true },
+  "decor": { "h1Rule": true },
+  "footer": { "text": "", "pageNumber": true },
+  "toc": true
+}
