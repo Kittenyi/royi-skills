@@ -64,6 +64,8 @@ python3 skills/md2docx/scripts/md2docx.py draft.md --theme report -o 方案.docx
 
 三套内置主题：`editorial`（宋体正文，研报）、`report`（全黑体，方案）、`brief`（窄边距，一页纸）。
 
+<img src="assets/md2docx-demo.png" width="440" alt="editorial 主题排出的方案首页">
+
 ### skill-doctor — Skill 体检
 
 Skill 不触发，多半是 frontmatter 写错了或引用的脚本不在。这个工具把隐性问题上桌。
@@ -72,6 +74,8 @@ Skill 不触发，多半是 frontmatter 写错了或引用的脚本不在。这�
 python3 skills/skill-doctor/scripts/doctor.py skills/ --fix
 python3 skills/skill-doctor/scripts/doctor.py skills/ --bump patch --note "修掉引用错字"
 ```
+
+<img src="assets/skill-doctor-demo.png" width="620" alt="skill-doctor 对破损样例的体检报告">
 
 ### keyring-ledger — 凭据管家
 
@@ -82,6 +86,8 @@ python3 skills/keyring-ledger/scripts/ledger.py list
 python3 skills/keyring-ledger/scripts/ledger.py check --days 30
 python3 skills/keyring-ledger/scripts/ledger.py env prod --out .env
 ```
+
+<img src="assets/keyring-ledger-demo.png" width="620" alt="凭据账本的脱敏列表与到期检查">
 
 ## 约定
 
