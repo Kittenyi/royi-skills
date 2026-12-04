@@ -35,7 +35,7 @@ npx skills add Kittenyi/royi-skills --skill pdf-longshot
 
 ### pdf-longshot — PDF 长图
 
-20 页 A4 约 0.3 秒出图，默认 2 倍超采样，屏幕上看文字不发虚。
+20 页 A4 通常 1–2 秒出图，默认 2 倍超采样，屏幕上看文字不发虚。
 
 ```bash
 python3 skills/pdf-longshot/scripts/pdf_longshot.py report.pdf --gap 12 -o cover.png

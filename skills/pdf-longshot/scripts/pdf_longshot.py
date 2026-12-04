@@ -48,18 +48,21 @@ def parse_pages(spec: str | None, total: int) -> list[int]:
         chunk = chunk.strip()
         if not chunk:
             continue
-        if "-" in chunk:
-            lo, _, hi = chunk.partition("-")
-            start = int(lo) if lo else 1
-            end = int(hi) if hi else total
-            if start < 1 or end > total or start > end:
-                die(f"页码 {chunk} 超出范围（共 {total} 页）")
-            picked.extend(range(start - 1, end))
-        else:
-            idx = int(chunk)
-            if not 1 <= idx <= total:
-                die(f"页码 {idx} 超出范围（共 {total} 页）")
-            picked.append(idx - 1)
+        try:
+            if "-" in chunk:
+                lo, _, hi = chunk.partition("-")
+                start = int(lo) if lo else 1
+                end = int(hi) if hi else total
+                if start < 1 or end > total or start > end:
+                    die(f"页码 {chunk} 超出范围（共 {total} 页）")
+                picked.extend(range(start - 1, end))
+            else:
+                idx = int(chunk)
+                if not 1 <= idx <= total:
+                    die(f"页码 {idx} 超出范围（共 {total} 页）")
+                picked.append(idx - 1)
+        except ValueError:
+            die(f"页码写错了：{chunk}（示例 1-3,7）")
     seen: list[int] = []
     for i in picked:
         if i not in seen:
@@ -101,20 +104,28 @@ def convert_one(src: Path, args, deps) -> dict:
             die(f"{src} 没有可渲染的页面")
         wanted = parse_pages(args.pages, total)
         pages = [doc.load_page(i) for i in wanted]
+        # 先按页尺寸算总高，超限在渲染前就告警，别等整张大图吃掉内存才说
+        est_height = sum(int(p.rect.height * args.scale) for p in pages) + args.gap * max(0, len(pages) - 1)
+        if args.max_height and est_height > args.max_height:
+            print(
+                f"pdf-longshot: 警告 成图高约 {est_height}px 超过 --max-height {args.max_height}px，"
+                f"部分看图器会拒绝加载，建议降 --scale 或分段导出",
+                file=sys.stderr,
+            )
         pixmaps = [p.get_pixmap(matrix=fitz.Matrix(args.scale, args.scale), alpha=args.bg == "transparent") for p in pages]
 
     long_img = stack(pixmaps, Image, args.gap, args.bg)
 
-    if args.max_height and long_img.height > args.max_height:
-        print(
-            f"pdf-longshot: 警告 成图高 {long_img.height}px 超过 --max-height {args.max_height}px，"
-            f"部分看图器会拒绝加载，建议降 --scale 或分段导出",
-            file=sys.stderr,
-        )
-
     out_path = Path(args.out) if args.out else src.with_suffix(".png")
     if args.out and len(args.inputs) > 1:
-        out_path = Path(args.out) / f"{src.stem}.png"
+        # 批量模式 -o 是目录：带图片后缀时（如 out.jpg）以后缀定格式、去后缀当目录，
+        # 别再建出一个叫 out.jpg 的目录往里塞 PNG
+        out_dir = Path(args.out)
+        ext = ".png"
+        if out_dir.suffix.lower() in {".jpg", ".jpeg", ".png"}:
+            ext = ".jpg" if out_dir.suffix.lower() == ".jpeg" else out_dir.suffix.lower()
+            out_dir = out_dir.with_suffix("")
+        out_path = out_dir / f"{src.stem}{ext}"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     if out_path.suffix.lower() in {".jpg", ".jpeg"}:
@@ -150,6 +161,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--quality", type=int, default=90, help="输出 JPEG 时的质量")
     parser.add_argument("--json", action="store_true", help="以 JSON 输出结果")
     args = parser.parse_args(argv)
+
+    if not args.scale > 0:
+        die("--scale 必须是大于 0 的数，例如 1.5 或 2")
+    if args.scale > 8:
+        die("--scale 太大了（上限 8），再大内存先扛不住")
+    if args.gap < 0:
+        die("--gap 不能是负数")
+    if not 1 <= args.quality <= 100:
+        die("--quality 要在 1–100 之间")
 
     deps = load_deps()
     results = []

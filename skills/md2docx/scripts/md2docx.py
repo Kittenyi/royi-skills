@@ -725,6 +725,22 @@ def load_theme(name_or_path: str) -> dict:
     return json.loads(builtin.read_text("utf-8"))
 
 
+def check_heading_levels(blocks: list[Block]) -> None:
+    """标题层级跳级（如 H1 后直接 H3）会在 Word 里被一眼看穿，提前告警。"""
+    prev = 0
+    for block in blocks:
+        if block.kind != "heading":
+            continue
+        level = block.level or 1
+        if prev and level > prev + 1:
+            print(
+                f"md2docx: 提示 标题跳级：H{prev} 之后直接 H{level}「{block.text[:20]}」，"
+                f"中间缺 H{prev + 1}，目录层级会断",
+                file=sys.stderr,
+            )
+        prev = level
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="md2docx", description="Markdown → 排版规范的 Word")
     parser.add_argument("input", help="Markdown 文件")
@@ -747,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
     meta, blocks = parse_markdown(source.read_text("utf-8"))
     if not blocks:
         die("文件里没有可渲染的内容")
+    check_heading_levels(blocks)
 
     builder = Builder(theme)
     builder.cover(meta)

@@ -124,6 +124,10 @@ def find_font(size: int, ImageFont):
     return ImageFont.load_default()
 
 
+def _has_cjk(text: str) -> bool:
+    return any("\u4e00" <= ch <= "\u9fff" for ch in text)
+
+
 def build_qr(content: str, cfg: dict, deps) -> object:
     qrcode, Image, ImageDraw, ImageFont = deps
     target = int(cfg["size"])
@@ -192,6 +196,10 @@ def wrap_frame(qr_img, label: str | None, cfg: dict, deps):
     if label:
         draw = ImageDraw.Draw(card)
         font = find_font(int(label_h * 0.52), ImageFont)
+        if _has_cjk(label) and not hasattr(font, "path"):
+            # 没找到中文字体时 PIL 默认位图字体画不出中文，只会出方框
+            print("qr-studio: 警告 本机没找到中文字体，中文标题会显示成方框；装一个 Noto Sans CJK 或苹方后再出卡片框",
+                  file=sys.stderr)
         bbox = draw.textbbox((0, 0), label, font=font)
         draw.text(
             ((width - (bbox[2] - bbox[0])) // 2, margin + qr_side + int(label_h * 0.2)),
@@ -212,11 +220,12 @@ def cmd_make(args) -> int:
 
     if cfg.get("frame") == "card":
         card = wrap_frame(img, cfg.get("label"), cfg, deps)
-        # 圆角裁切，避免方角海报贴进白底页面显得硬
+        # 圆角裁切，避免方角海报贴进白底页面显得硬；
+        # 圆角外露出的底色用配置的浅色，别写死纯白
         radius = int(card.size[0] * 0.04)
         mask = deps[1].new("L", card.size, 0)
         deps[2].Draw(mask).rounded_rectangle([0, 0, card.size[0] - 1, card.size[1] - 1], radius=radius, fill=255)
-        rounded = deps[1].new("RGB", card.size, "#FFFFFF")
+        rounded = deps[1].new("RGB", card.size, hex_rgb(cfg["light"], deps[1]))
         rounded.paste(card, (0, 0), mask)
         img = rounded
 
@@ -226,6 +235,9 @@ def cmd_make(args) -> int:
 
     if args.save_preset:
         store = read_store()
+        # 预设里的 logo 记绝对路径：相对路径换个目录就找不到了
+        if cfg.get("logo"):
+            cfg["logo"] = str(Path(cfg["logo"]).expanduser().resolve())
         store["presets"][args.save_preset] = cfg
         if args.set_default:
             store["default"] = args.save_preset

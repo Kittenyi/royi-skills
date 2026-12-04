@@ -1,7 +1,7 @@
 ---
 name: pdf-longshot
 description: 把多页 PDF 竖向拼接成一张长图（PNG/JPEG），支持 2 倍超采样、页间距、透明背景、指定页码与批量处理。当用户说「PDF 转长图」「合并成一整张图」「合同/报告/发票导出分享图」「别一页一页发」时使用。
-version: 0.1.0
+version: 0.1.1
 ---
 
 # PDF 长图
@@ -64,4 +64,5 @@ python3 scripts/pdf_longshot.py deck.pdf --scale 1.5 -o deck.jpg --quality 85
 - 用 `page.get_pixmap(matrix=Matrix(scale, scale))` 一次出位图，比「先导出再拼」少一轮磁盘 IO；
 - 先算出总画布尺寸再一次性 paste，避免逐页扩容；
 - `alpha=True` 只在需要透明底时打开，RGB 路径省内存；
-- 一份 20 页 A4 约 0.3 秒，瓶颈在渲染而不在拼接。
+- 渲染前先按页尺寸估算总高，超过 `--max-height` 提前告警；
+- 一份 20 页 A4 通常 1–2 秒，瓶颈在渲染而不在拼接。

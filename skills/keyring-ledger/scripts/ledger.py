@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """凭据管家：账本记元数据，密钥进 Keychain。
 
-一条硬规则：密钥永远不进 JSON 文件、不进 git、不进聊天记录。
-所以账本里只有指纹和哈希，真正的值交给系统钥匙串（macOS）保管；
-没有钥匙串的环境退化为 0600 文件，并在每次输出时明确告警。
+一条硬规则：密钥永远不进账本、不进 git、不进聊天记录。
+账本（ledger.json）里只有指纹和哈希；真正的值交给系统钥匙串（macOS）保管；
+没有钥匙串的环境退化为同目录的 secrets.json（0600 文件），并在每次输出时明确告警。
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from typing import NoReturn
 
 VAULT = Path(os.environ.get("KEYRING_HOME", Path.home() / ".royi-keys"))
 LEDGER = VAULT / "ledger.json"
+SECRETS = VAULT / "secrets.json"  # 文件模式专用：密钥值只放这里，绝不进 ledger.json
 SERVICE = "royi-keys"
 ENVS = ("dev", "staging", "prod")
 
@@ -55,8 +56,12 @@ def keychain_available() -> bool:
 
 
 def keychain_set(entry_id: str, secret: str) -> None:
+    # 密钥不走命令行参数：-w 会把值留在 security 进程的 argv 里，ps 能看到。
+    # 不给 -w 时 security 从 stdin 读密码，这里用 input 传进去。
     subprocess.run(
-        ["security", "add-generic-password", "-a", entry_id, "-s", SERVICE, "-w", secret, "-U"],
+        ["security", "add-generic-password", "-a", entry_id, "-s", SERVICE, "-U"],
+        input=secret,
+        text=True,
         check=True,
         capture_output=True,
     )
@@ -82,10 +87,13 @@ def load_ledger() -> dict:
     if not LEDGER.exists():
         return {"version": 1, "entries": []}
     try:
-        return json.loads(LEDGER.read_text("utf-8"))
+        data = json.loads(LEDGER.read_text("utf-8"))
     except json.JSONDecodeError as exc:
         die(f"账本损坏（{LEDGER}）：{exc}")
-    return {"version": 1, "entries": []}
+    if not isinstance(data, dict):
+        return {"version": 1, "entries": []}
+    migrate_legacy_secrets(data)  # 0.1.0 残留的明文搬出账本
+    return data
 
 
 def save_ledger(data: dict) -> None:
@@ -94,6 +102,62 @@ def save_ledger(data: dict) -> None:
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
     tmp.chmod(0o600)
     tmp.replace(LEDGER)
+
+
+def load_secrets() -> dict:
+    """文件模式的密钥值表：{entry_id: secret}，与账本分开存放。"""
+    if not SECRETS.exists():
+        return {}
+    try:
+        data = json.loads(SECRETS.read_text("utf-8"))
+    except json.JSONDecodeError as exc:
+        die(f"密钥文件损坏（{SECRETS}）：{exc}")
+    return data if isinstance(data, dict) else {}
+
+
+def save_secrets(data: dict) -> None:
+    VAULT.mkdir(parents=True, exist_ok=True)
+    tmp = SECRETS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+    tmp.chmod(0o600)
+    tmp.replace(SECRETS)
+
+
+def get_secret(entry: dict) -> str | None:
+    """按条目的 store 取值：钥匙串走 security，文件模式读 secrets.json。"""
+    if entry.get("store") == "keychain":
+        return keychain_get(entry["id"])
+    return load_secrets().get(entry["id"])
+
+
+def put_secret(entry_id: str, secret: str) -> None:
+    secrets = load_secrets()
+    secrets[entry_id] = secret
+    save_secrets(secrets)
+
+
+def drop_secret(entry_id: str) -> None:
+    secrets = load_secrets()
+    if entry_id in secrets:
+        del secrets[entry_id]
+        save_secrets(secrets)
+
+
+def migrate_legacy_secrets(data: dict) -> bool:
+    """0.1.0 的文件模式把明文写进了 ledger.json 的 entry.secret。
+    读到就搬到 secrets.json 并从账本里清掉，之后账本不再含明文。"""
+    moved = False
+    secrets = None
+    for entry in data.get("entries", []):
+        if "secret" in entry:
+            if secrets is None:
+                secrets = load_secrets()
+            secrets[entry["id"]] = entry.pop("secret")
+            moved = True
+    if moved:
+        save_secrets(secrets or {})
+        save_ledger(data)
+    return moved
 
 
 def find(data: dict, entry_id: str) -> dict:
@@ -162,7 +226,7 @@ def cmd_add(args) -> int:
     if keychain_available():
         keychain_set(args.id, secret)
     else:
-        entry["secret"] = secret
+        put_secret(args.id, secret)  # 值进 secrets.json，账本只留指纹与哈希
         print("keyring-ledger: 警告 未使用系统钥匙串，密钥存在 0600 文件里，请自行加密磁盘", file=sys.stderr)
 
     data["entries"].append(entry)
@@ -229,7 +293,7 @@ def cmd_rotate(args) -> int:
     if entry.get("store") == "keychain":
         keychain_set(args.id, secret)
     else:
-        entry["secret"] = secret
+        put_secret(args.id, secret)
     rotate_days = args.rotate_days or entry.get("rotateDays", 90)
     entry.update(
         {
@@ -294,7 +358,7 @@ def cmd_env(args) -> int:
 
     pairs: dict[str, str] = {}
     for entry in entries:
-        secret = keychain_get(entry["id"]) if entry.get("store") == "keychain" else entry.get("secret")
+        secret = get_secret(entry)
         if not secret:
             die(f"{entry['id']} 取不到密钥值，可能在钥匙串里被删了")
         pairs[entry["alias"]] = secret
@@ -323,7 +387,7 @@ def cmd_show(args) -> int:
     visible = {k: v for k, v in entry.items() if k != "secret"}
     print(json.dumps(visible, ensure_ascii=False, indent=2))
     if args.reveal:
-        secret = keychain_get(entry["id"]) if entry.get("store") == "keychain" else entry.get("secret")
+        secret = get_secret(entry)
         print(f"\n密钥：{secret or '(取不到)'}")
     print("\n提示：默认只显示指纹，--reveal 才会打印完整值，别在录屏或共享终端里用。")
     return 0
@@ -337,6 +401,8 @@ def cmd_remove(args) -> int:
     data["entries"] = [e for e in data["entries"] if e["id"] != args.id]
     if entry.get("store") == "keychain":
         keychain_delete(args.id)
+    else:
+        drop_secret(args.id)
     save_ledger(data)
     print(f"已删除 {args.id}")
     return 0

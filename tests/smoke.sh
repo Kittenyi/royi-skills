@@ -77,7 +77,9 @@ printf 'sk-smoke-1234567890\n' | "$PY" "$ROOT/skills/keyring-ledger/scripts/ledg
 "$PY" "$ROOT/skills/keyring-ledger/scripts/ledger.py" use smoke-prod >/dev/null
 "$PY" "$ROOT/skills/keyring-ledger/scripts/ledger.py" env prod --out "$TMP/.env" >/dev/null
 grep -q 'DEMO_KEY=sk-smoke' "$TMP/.env" || fail "导出的 .env 内容不对"
-[ "$(stat -f '%Lp' "$TMP/.env" 2>/dev/null || stat -c '%a' "$TMP/.env")" = "600" ] || fail ".env 权限不是 600"
+# 权限检查要跨平台：macOS 用 BSD stat，Linux 用 GNU stat
+if [ "$(uname)" = "Darwin" ]; then perm=$(stat -f '%Lp' "$TMP/.env"); else perm=$(stat -c '%a' "$TMP/.env"); fi
+[ "$perm" = "600" ] || fail ".env 权限不是 600（实测 $perm）"
 ok "入库 + 导出 .env（0600）"
 
 echo

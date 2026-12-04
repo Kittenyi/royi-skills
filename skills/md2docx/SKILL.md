@@ -1,7 +1,7 @@
 ---
 name: md2docx
 description: 把 Markdown 排成可以直接发给甲方的 Word：三套内置主题、中英文字体分别设置、真正的 Heading 样式（目录可更新）、表格列宽按内容分配。当用户要「写成 Word」「导出 docx」「把这份 md 转成文档发给客户」时使用。
-version: 0.1.0
+version: 0.1.1
 ---
 
 # Word 排版
