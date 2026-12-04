@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 五个 Skill 的端到端冒烟测试：每个都真跑一遍，检查交付物是否真的产出。
+# 六个 Skill 的端到端冒烟测试：每个都真跑一遍，检查交付物是否真的产出。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -81,6 +81,39 @@ grep -q 'DEMO_KEY=sk-smoke' "$TMP/.env" || fail "导出的 .env 内容不对"
 if [ "$(uname)" = "Darwin" ]; then perm=$(stat -f '%Lp' "$TMP/.env"); else perm=$(stat -c '%a' "$TMP/.env"); fi
 [ "$perm" = "600" ] || fail ".env 权限不是 600（实测 $perm）"
 ok "入库 + 导出 .env（0600）"
+
+echo "any2pdf"
+cat > "$TMP/report.md" <<'MD'
+---
+title: 冒烟报告
+author: Royi
+date: 2026-12
+---
+
+# 一、结论
+
+正文一段。
+
+## 1.1 数据
+
+| 指标 | 值 |
+| --- | --- |
+| PV | 1200 |
+
+MD
+"$PY" "$ROOT/skills/any2pdf/scripts/any2pdf.py" "$TMP/report.md" --theme brief -o "$TMP/report.pdf" --json > "$TMP/a2p.json"
+"$PY" - "$TMP" <<'PY'
+import json, pathlib, sys, pymupdf
+tmp = pathlib.Path(sys.argv[1])
+stats = json.loads((tmp / "a2p.json").read_text())
+assert stats["ok"] and stats["pages"] >= 1, stats
+doc = pymupdf.open(tmp / "report.pdf")
+toc = doc.get_toc()
+assert toc and toc[0][2] >= 1, "书签缺失或页码不对"
+print("ok", stats["pages"], "pages,", len(toc), "bookmarks")
+PY
+[ -s "$TMP/report.pdf" ] || fail "any2pdf 没产出 PDF"
+ok "出 PDF + 书签页码回填"
 
 echo
 echo "$pass 项通过"

@@ -1,0 +1,33 @@
+{
+  "name": "brief",
+  "description": "窄边距、无目录、小字号，适合一页纸说明与备忘",
+  "page": { "size": "A4", "margin": "16mm 16mm" },
+  "fonts": {
+    "body": "'Helvetica Neue','PingFang SC',sans-serif",
+    "heading": "'Helvetica Neue','PingFang SC',sans-serif",
+    "mono": "'Menlo','PingFang SC',monospace"
+  },
+  "sizes": {
+    "title": "16pt",
+    "h1": "13pt",
+    "h2": "11pt",
+    "h3": "10pt",
+    "h4": "9.5pt",
+    "body": "9.5pt",
+    "code": "8pt",
+    "table": "8.5pt",
+    "caption": "8pt"
+  },
+  "colors": {
+    "text": "212121",
+    "muted": "7A7A7A",
+    "accent": "B45309",
+    "link": "1B4E7A",
+    "rule": "DADADA",
+    "codeBg": "F6F6F6",
+    "tableHeaderBg": "F0F0F0"
+  },
+  "spacing": { "lineHeight": "1.55", "paraAfter": "5pt" },
+  "toc": false,
+  "footer": { "pageNumber": false, "skipCover": false }
+}

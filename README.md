@@ -1,10 +1,10 @@
 # Royi Skills
 
-五个每天真的会用到的 Agent Skill。目录即 Skill：一份 `SKILL.md` 说清什么时候用、怎么跑、交付前检查什么，配套脚本只用标准库或单一主流依赖。
+六个每天真的会用到的 Agent Skill。目录即 Skill：一份 `SKILL.md` 说清什么时候用、怎么跑、交付前检查什么，配套脚本只用标准库或单一主流依赖。
 
 装进 Claude Code、Codex、WorkBuddy 都能用；不绑定某一家模型。
 
-## 为什么是这五个
+## 为什么是这几个
 
 挑的标准很实际：
 
@@ -22,6 +22,7 @@
 | [md2docx](skills/md2docx) | Markdown 排成能直接发甲方的 Word | python-docx |
 | [skill-doctor](skills/skill-doctor) | Skill 体检、修复、semver 升版本 | 无 |
 | [keyring-ledger](skills/keyring-ledger) | 密钥账本：元数据本地、值进钥匙串 | 无 |
+| [any2pdf](skills/any2pdf) | Markdown 排成出版级 PDF：目录页码回填、书签、页码 | pymupdf + Chrome |
 
 ## 安装
 
@@ -31,7 +32,7 @@ npx skills add Kittenyi/royi-skills --skill pdf-longshot
 
 或者把 `skills/<名字>/` 整个目录拷到你的技能目录（例如 `~/.claude/skills/`），再在新会话里调用。
 
-## 五个 Skill
+## 六个 Skill
 
 ### pdf-longshot — PDF 长图
 
@@ -89,6 +90,16 @@ python3 skills/keyring-ledger/scripts/ledger.py env prod --out .env
 
 <img src="assets/keyring-ledger-demo.png" width="620" alt="凭据账本的脱敏列表与到期检查">
 
+### any2pdf — Markdown → 出版级 PDF
+
+不依赖 pandoc / LaTeX。排版交给 Chrome 打印引擎，Python 做二遍加工：目录页码是真实回填的（先印一遍定位标题页码，再印一遍填回去），PDF 书签大纲和页脚页码一并写入。
+
+```bash
+python3 skills/any2pdf/scripts/any2pdf.py draft.md --theme editorial -o 复盘.pdf
+```
+
+<img src="assets/any2pdf-demo.png" width="560" alt="目录页码回填 + 正文排版">
+
 ## 约定
 
 - `description` 必须写清触发场景，否则模型判断不出什么时候该用；
@@ -99,7 +110,7 @@ python3 skills/keyring-ledger/scripts/ledger.py env prod --out .env
 ## 开发
 
 ```bash
-bash tests/smoke.sh                                       # 五个 Skill 端到端跑一遍
+bash tests/smoke.sh                                       # 六个 Skill 端到端跑一遍
 python3 skills/skill-doctor/scripts/doctor.py skills/     # 自身也要过体检
 ```
 

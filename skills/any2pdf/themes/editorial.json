@@ -1,0 +1,33 @@
+{
+  "name": "editorial",
+  "description": "宋体正文 + 黑体标题，适合研报、白皮书、长文",
+  "page": { "size": "A4", "margin": "24mm 20mm" },
+  "fonts": {
+    "body": "'Georgia','Songti SC',serif",
+    "heading": "'Helvetica Neue','PingFang SC',sans-serif",
+    "mono": "'Menlo','PingFang SC',monospace"
+  },
+  "sizes": {
+    "title": "23pt",
+    "h1": "17pt",
+    "h2": "13.5pt",
+    "h3": "11.5pt",
+    "h4": "10.5pt",
+    "body": "10.5pt",
+    "code": "8.5pt",
+    "table": "9pt",
+    "caption": "8.5pt"
+  },
+  "colors": {
+    "text": "1F1D1A",
+    "muted": "6B6660",
+    "accent": "A03A2E",
+    "link": "1B4E7A",
+    "rule": "DCD6CC",
+    "codeBg": "F5F2EC",
+    "tableHeaderBg": "EFEAE0"
+  },
+  "spacing": { "lineHeight": "1.78", "paraAfter": "7pt" },
+  "toc": true,
+  "footer": { "pageNumber": true, "skipCover": true }
+}
